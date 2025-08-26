@@ -1,0 +1,67 @@
+import csv
+import time
+from IPython.display import clear_output
+ 
+cont = 0
+ 
+# Inicia a contagem do tempo
+tempo_inicio = time.time()
+ 
+# Lista de colunas desejadas
+colunas = ["NU_ANO_CENSO", "TP_CATEGORIA_ADMINISTRATIVA",
+           "CO_IES", "CO_CURSO", "CO_MUNICIPIO","QT_ING", "QT_MAT", "QT_CONC", "TP_REDE",
+           "QT_ALUNO_DEFICIENTE", "QT_ING_DEFICIENTE", "QT_MAT_DEFICIENTE", "QT_CONC_DEFICIENTE", "QT_MAT_FINANC",
+           "QT_MAT_FINANC_REEMB", "QT_MAT_FIES", "QT_MAT_RPFIES", "QT_MAT_FINANC_REEMB_OUTROS", 
+           "QT_MAT_FINANC_NREEMB","QT_MAT_PROUNII","QT_MAT_PROUNIP","QT_MAT_NRPFIES","QT_MAT_FINANC_NREEMB_OUTROS",
+           "QT_VG_TOTAL"]
+ 
+# Lista para armazenar os dados extraídos
+censo = []
+ 
+# Loop pelos anos de 2010 a 2023
+for ano in range(2010, 2024):
+    print(f"Processando ano: {ano}")
+ 
+    caminho_arquivo = f"MICRODADOS_CADASTRO_CURSOS_{ano}.CSV"
+ 
+    try:
+        with open(caminho_arquivo, encoding="latin-1") as csvfile:
+            leitor = csv.reader(csvfile, delimiter=';')
+ 
+            # Lendo o cabeçalho para mapear índices das colunas desejadas
+            cabecalho = next(leitor)
+            indices_colunas = {coluna: cabecalho.index(coluna) for coluna in colunas if coluna in cabecalho}
+ 
+            # Garantir que todas as colunas estejam presentes (preenchendo com valores vazios se necessário)
+            for linha in leitor:
+                aux = [linha[indices_colunas[coluna]] if coluna in indices_colunas else "" for coluna in colunas]
+                censo.append(aux)
+                cont += 1
+ 
+                # Exibir progresso a cada 100.000 registros
+                if cont % 100000 == 0:
+                    print(f"Registros processados: {cont}")
+                    clear_output(wait=False)
+ 
+    except FileNotFoundError:
+        print(f"Arquivo não encontrado para o ano {ano}, pulando...")
+    except Exception as e:
+        print(f"Erro ao processar o arquivo {ano}: {e}")
+ 
+# Criando um novo arquivo CSV para salvar os dados
+output_file = "censos_ies_2010_2023.csv"
+with open(output_file, mode="w", newline="", encoding="utf-8") as csvfile:
+    escritor = csv.writer(csvfile, delimiter=';')
+ 
+    # Escrever o cabeçalho
+    escritor.writerow(colunas)
+ 
+    # Escrever os dados
+    escritor.writerows(censo)
+ 
+print(f"Processamento concluído! Total de registros processados: {cont}")
+print(f"Arquivo salvo como {output_file}")
+ 
+# Exibir tempo total de execução
+tempo_execucao = time.time() - tempo_inicio
+print(f"Tempo total de execução: {tempo_execucao:.2f} segundos")
